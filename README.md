@@ -45,7 +45,7 @@ Una petición pasa por estas capas, de fuera adentro:
 | `notifications/controllers/` | Recibe la petición, valida los datos y elige el código HTTP |
 | `notifications/services/` | Reglas: preferencias, duplicados, marcar como leída |
 | `notifications/repositories/` | Consultas a MongoDB |
-| `notifications/models.py` | Qué se guarda |
+| `notifications/models.py` | Qué se guarda: avisos, preferencias, eventos recibidos y envíos de correo |
 
 ## Tests
 
