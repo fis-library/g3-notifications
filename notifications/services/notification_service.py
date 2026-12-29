@@ -1,47 +1,49 @@
+"""Reglas de las notificaciones."""
 
+from uuid import uuid4
+
+from django.db import IntegrityError
 from django.utils import timezone
 
-from notifications.repositories.notification_repository import (
-    NotificationRepository,
-)
+from notifications.errors import DuplicateEvent, NotificationNotFound
+from notifications.repositories.notification_repository import NotificationRepository
+from notifications.services.preference_service import PreferenceService
 
 
 class NotificationService:
-
     @staticmethod
-    def list_notifications(user_id):
-        return NotificationRepository.get_all(user_id)
+    def list_notifications(user_id, read=None, type=None):
+        return NotificationRepository.get_all(user_id, read=read, type=type)
 
     @staticmethod
     def get_notification(notification_id, user_id):
-        return NotificationRepository.get_by_id(
-            notification_id, user_id
-        )
+        notification = NotificationRepository.get_by_id(notification_id, user_id)
+        if notification is None:
+            raise NotificationNotFound
+        return notification
 
     @staticmethod
     def create_notification(data):
-        return NotificationRepository.create(data)
+        """Guarda el aviso. Devuelve None si el usuario ha desactivado ese tipo de avisos."""
+        if not PreferenceService.accepts_in_app(data["user_id"], data["type"]):
+            return None
+        try:
+            return NotificationRepository.create({"event_id": str(uuid4()), **data})
+        except IntegrityError as exc:
+            raise DuplicateEvent from exc
 
     @staticmethod
-    def mark_as_read(notification_id, user_id):
-        notification = NotificationRepository.get_by_id(
-            notification_id, user_id
-        )
-
-        if notification is None:
-            return None
-
-        notification.read_at = timezone.now()
+    def set_read(notification_id, user_id, read):
+        notification = NotificationService.get_notification(notification_id, user_id)
+        if not read:
+            notification.read_at = None
+        elif (
+            notification.read_at is None
+        ):  # Si ya estaba leída, conserva la primera fecha.
+            notification.read_at = timezone.now()
         return NotificationRepository.save(notification)
 
     @staticmethod
     def delete_notification(notification_id, user_id):
-        notification = NotificationRepository.get_by_id(
-            notification_id, user_id
-        )
-
-        if notification is None:
-            return False
-
+        notification = NotificationService.get_notification(notification_id, user_id)
         NotificationRepository.delete(notification)
-        return True
