@@ -58,3 +58,52 @@ class NotificationPreference(models.Model):
 
     def __str__(self):
         return f"Preferences: {self.user_id}"
+
+
+class NotificationEvent(models.Model):
+    """
+    Represents an event received from another microservice.
+    """
+
+    event_id = models.CharField(max_length=100)
+    event_type = models.CharField(max_length=100)
+    source_service = models.CharField(max_length=100)
+    # Algunos eventos no dicen todavía de qué usuario son.
+    user_id = models.CharField(max_length=100, blank=True, default="")
+    occurred_at = models.DateTimeField()
+    payload = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        constraints = [
+            # Cada micro pone sus propios ids: solo se repite si coincide también el origen.
+            models.UniqueConstraint(
+                fields=["source_service", "event_id"], name="unique_source_event"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.event_type} ({self.source_service}: {self.event_id})"
+
+
+class EmailDelivery(models.Model):
+    """
+    Tracks the email sent for a notification.
+    """
+
+    STATUS_CHOICES = [
+        ("pending", "Pendiente"),
+        ("sent", "Enviado"),
+        ("failed", "Fallido"),
+    ]
+
+    # Una entrega por notificación. Si se borra la notificación, se borra también.
+    notification = models.OneToOneField(
+        Notification, on_delete=models.CASCADE, related_name="email_delivery"
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    attempt_count = models.PositiveIntegerField(default=0)
+    last_attempt_at = models.DateTimeField(null=True, blank=True)
+    error_message = models.TextField(blank=True, default="")
+
+    def __str__(self):
+        return f"{self.notification_id}: {self.status}"
