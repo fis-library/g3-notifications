@@ -1,25 +1,29 @@
+# Imagen de Notificaciones. Sigue la plantilla común de fis-library/cd.
 
-FROM python:3.13-slim
+FROM python:3.12-slim
 
-# Evitar archivos .pyc y activar salida inmediata de logs
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
+# Nombre del micro tal como aparece en sus rutas (/api/v1/<micro>/...)
+ARG MICRO=notifications
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    MICRO=${MICRO}
 
 WORKDIR /app
 
-# Instalar dependencias
-COPY pyproject.toml .
-COPY config/ ./config/
-COPY notifications/ ./notifications/
-COPY mongo_migrations/ ./mongo_migrations/
+# Usuario sin privilegios. El directorio personal hace falta para gunicorn.
+RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin app
 
-RUN pip install --no-cache-dir .
+COPY requirements.txt .
+RUN pip install -r requirements.txt
 
-# Copiar el resto del proyecto
-COPY manage.py .
+COPY . .
+RUN chmod +x docker-entrypoint.sh
 
-# Puerto de Django
+USER app
 EXPOSE 8000
 
-# Arrancar Django con Gunicorn
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+  CMD python -c "import sys,urllib.request; urllib.request.urlopen(sys.argv[1], timeout=2)" \
+      "http://127.0.0.1:8000/api/v1/${MICRO}/health" || exit 1
+
+ENTRYPOINT ["./docker-entrypoint.sh"]

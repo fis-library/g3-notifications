@@ -1,20 +1,18 @@
-[build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
-
 [project]
 name = "g3-notifications"
 version = "0.1.0"
-requires-python = ">=3.13"
-dependencies = [
-    "django>=6.1.4",
-    "django-mongodb-backend>=6.1.0",
-    "djangorestframework>=3.18.3",
-    "drf-spectacular>=0.30.0",
-    "gunicorn>=27.0.1",
-    "python-decouple>=3.8",
-    "pymongo>=4.20.2",
-]
+description = "bUkS · micro de Notificaciones (G3)"
+requires-python = ">=3.12"
 
-[tool.setuptools.packages.find]
-include = ["config*", "notifications*", "mongo_migrations*"]
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+testpaths = ["tests/in_process"]
+addopts = "-ra"
+
+[tool.ruff]
+# Las migraciones las genera Django: no se revisan.
+extend-exclude = ["**/migrations"]
+
+[tool.ruff.lint]
+# Django usa listas como atributos de clase (Meta.fields, Meta.indexes...).
+extend-ignore = ["RUF012"]
