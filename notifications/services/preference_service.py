@@ -1,30 +1,28 @@
+"""Reglas de las preferencias de cada usuario."""
 
-from notifications.repositories.preference_repository import (
-    PreferenceRepository,
-)
+from notifications.repositories.preference_repository import PreferenceRepository
+
+# Qué preferencia controla cada tipo de notificación.
+PREFERENCE_BY_TYPE = {
+    "book_completed": "book_completed",
+    "club_activity": "club_activity",
+    "recommendation": "recommendations",
+    "loan_reminder": "loan_reminder",
+}
 
 
 class PreferenceService:
-
     @staticmethod
     def get_preferences(user_id):
         return PreferenceRepository.get_or_create(user_id)
 
     @staticmethod
     def update_preferences(user_id, data):
-        allowed_fields = {
-            "in_app",
-            "email",
-            "book_completed",
-            "club_activity",
-            "recommendations",
-            "loan_reminder",
-        }
+        return PreferenceRepository.update(user_id, data)
 
-        filtered_data = {
-            key: value
-            for key, value in data.items()
-            if key in allowed_fields
-        }
-
-        return PreferenceRepository.update(user_id, filtered_data)
+    @staticmethod
+    def accepts_in_app(user_id, notification_type):
+        preferences = PreferenceRepository.get_or_create(user_id)
+        return preferences.in_app and getattr(
+            preferences, PREFERENCE_BY_TYPE[notification_type]
+        )

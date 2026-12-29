@@ -24,6 +24,17 @@ class Notification(models.Model):
     read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = [
+            # Un mismo evento puede avisar a varios usuarios, pero solo una vez a cada uno.
+            models.UniqueConstraint(
+                fields=["user_id", "event_id"], name="unique_user_event"
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["user_id", "-created_at"], name="user_recent_idx"),
+        ]
+
     def __str__(self):
         return self.title
 
