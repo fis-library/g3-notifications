@@ -18,3 +18,7 @@ os.environ.setdefault("MONGODB_URI", f"mongodb://{credentials}localhost:27017/{a
 os.environ.setdefault("MONGODB_DB_NAME", "buks_notifications")
 
 from config.settings import *
+
+# Los tests nunca usan la clave real del .env.
+NOTIFICATIONS_BREVO_API_KEY = ""
+NOTIFICATIONS_EMAIL_FROM = ""

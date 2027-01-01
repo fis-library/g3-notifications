@@ -21,6 +21,13 @@ class PreferenceService:
         return PreferenceRepository.update(user_id, data)
 
     @staticmethod
+    def accepts_email(user_id, notification_type):
+        preferences = PreferenceRepository.get_or_create(user_id)
+        return preferences.email and getattr(
+            preferences, PREFERENCE_BY_TYPE[notification_type]
+        )
+
+    @staticmethod
     def accepts_in_app(user_id, notification_type):
         preferences = PreferenceRepository.get_or_create(user_id)
         return preferences.in_app and getattr(

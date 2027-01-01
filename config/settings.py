@@ -58,6 +58,11 @@ JWT_PUBLIC_KEY = config("JWT_PUBLIC_KEY", default="").replace("\\n", "\n").strip
 JWT_JWKS_URL = config("JWT_JWKS_URL", default="")
 ALLOW_DUMMY_TOKEN = ENV in ("local", "ci")
 
+# --- Correo con Brevo ---
+# Si falta alguna de las dos, no se envían correos y el micro funciona igual.
+NOTIFICATIONS_BREVO_API_KEY = config("NOTIFICATIONS_BREVO_API_KEY", default="")
+NOTIFICATIONS_EMAIL_FROM = config("NOTIFICATIONS_EMAIL_FROM", default="")
+
 # --- API ---
 API_PREFIX = "api/v1/notifications"
 

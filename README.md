@@ -35,6 +35,26 @@ Todos cuelgan de `/api/v1/notifications` y, salvo los cuatro últimos, piden `Au
 
 Los errores siempre tienen la forma `{"code", "message", "details"?}`.
 
+## Correo
+
+Si el usuario tiene activada la preferencia `email`, cada aviso nuevo se envía también por correo con
+[Brevo](https://developers.brevo.com). El resultado se guarda en `EmailDelivery`. Si el correo falla, el aviso se
+crea igual.
+
+| Variable | Qué es |
+|---|---|
+| `NOTIFICATIONS_BREVO_API_KEY` | Clave de API de Brevo. Es secreta: solo va en el `.env` |
+| `NOTIFICATIONS_EMAIL_FROM` | Remitente, verificado en Brevo |
+
+Si falta alguna, no se envían correos. Para comprobar las dos con un correo de verdad:
+
+```
+docker compose exec app python manage.py send_test_email tu-correo@ejemplo.com
+```
+
+Pendiente: Auth (G1) todavía no da el correo del usuario, así que los envíos quedan como `failed`. Cuando lo dé, solo
+hay que cambiar `notifications/clients/auth.py`.
+
 ## Cómo está organizado
 
 Una petición pasa por estas capas, de fuera adentro:
@@ -45,6 +65,7 @@ Una petición pasa por estas capas, de fuera adentro:
 | `notifications/controllers/` | Recibe la petición, valida los datos y elige el código HTTP |
 | `notifications/services/` | Reglas: preferencias, duplicados, marcar como leída |
 | `notifications/repositories/` | Consultas a MongoDB |
+| `notifications/clients/` | Llamadas a otros servicios: Brevo y Auth |
 | `notifications/models.py` | Qué se guarda: avisos, preferencias, eventos recibidos y envíos de correo |
 
 ## Tests
