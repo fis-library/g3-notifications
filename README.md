@@ -6,7 +6,7 @@ Está hecho con Django, Django REST Framework y MongoDB.
 ## Arrancar en local
 
 1. Copia `.env.example` como `.env` y cambia los valores `CAMBIAME`.
-2. Levanta el micro y su MongoDB:
+2. Levanta el micro, su MongoDB y su RabbitMQ:
 
    ```
    docker compose up --build
@@ -34,6 +34,32 @@ Todos cuelgan de `/api/v1/notifications` y, salvo los cuatro últimos, piden `Au
 | GET | `/docs`, `/openapi.json` | Documentación OpenAPI |
 
 Los errores siempre tienen la forma `{"code", "message", "details"?}`.
+
+## Eventos
+
+El proceso `worker` del compose (`python manage.py consume_events`) escucha los eventos que otros micros publican en
+RabbitMQ y los convierte en avisos. Sigue el contrato de
+[broker.md](https://github.com/fis-library/docs/blob/main/infrastructure/broker.md), con el exchange `buks.events`.
+
+| Evento | Publica | Cola | Aviso |
+|---|---|---|---|
+| `stats-progress.progress.completed` | `stats-progress` | `notifications.completed-books` | `book_completed` |
+| `buddy-reads.checkpoint.unlocked` | `buddy-reads` | `notifications.buddy-read-checkpoints` | `club_activity` |
+
+- **Repetidos:** cada evento se apunta en `NotificationEvent`. Si vuelve a llegar, se ignora.
+- **Fallos:** se reintenta cada 10 segundos, hasta 3 intentos. Después, el mensaje va a `<cola>.dlq`.
+- **Mal formados:** van directos a `<cola>.dlq`.
+
+Para probarlo, publica un evento de ejemplo y mira los avisos de `dummy-ana` en Swagger:
+
+```
+docker compose exec worker python manage.py publish_example_event
+```
+
+El panel de RabbitMQ está en <http://localhost:15672> (usuario y contraseña `guest`).
+
+Para añadir un evento, declara sus datos y su aviso en `notifications/services/event_service.py`, y su cola en
+`notifications/messaging/broker.py`. Faltan los de préstamos (`library.loan.*`): G5 aún no ha definido sus datos.
 
 ## Correo
 
@@ -80,6 +106,7 @@ Una petición pasa por estas capas, de fuera adentro:
 | `notifications/controllers/` | Recibe la petición, valida los datos y elige el código HTTP |
 | `notifications/services/` | Reglas: preferencias, duplicados, marcar como leída |
 | `notifications/repositories/` | Consultas a MongoDB |
+| `notifications/messaging/` | Colas de RabbitMQ y el proceso que las escucha |
 | `notifications/clients/` | Llamadas a otros servicios: Brevo y Auth |
 | `notifications/models.py` | Qué se guarda: avisos, preferencias, eventos recibidos, envíos de correo y estado de Brevo |
 
