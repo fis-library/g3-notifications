@@ -3,6 +3,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from notifications.clients import brevo
+from notifications.services.brevo_service import BrevoService
 
 
 class Command(BaseCommand):
@@ -13,7 +14,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         try:
-            brevo.send_email(
+            BrevoService.send(
                 options["address"],
                 "Correo de prueba de bUkS",
                 "Si lees esto, Notificaciones ya puede enviar correos con Brevo.",

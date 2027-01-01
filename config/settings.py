@@ -62,6 +62,17 @@ ALLOW_DUMMY_TOKEN = ENV in ("local", "ci")
 # Si falta alguna de las dos, no se envían correos y el micro funciona igual.
 NOTIFICATIONS_BREVO_API_KEY = config("NOTIFICATIONS_BREVO_API_KEY", default="")
 NOTIFICATIONS_EMAIL_FROM = config("NOTIFICATIONS_EMAIL_FROM", default="")
+# Rate limit: correos al día del plan gratuito.
+NOTIFICATIONS_BREVO_DAILY_LIMIT = config(
+    "NOTIFICATIONS_BREVO_DAILY_LIMIT", default=300, cast=int
+)
+# Circuit breaker: fallos seguidos que lo abren y segundos que pasa abierto.
+NOTIFICATIONS_BREVO_MAX_FAILURES = config(
+    "NOTIFICATIONS_BREVO_MAX_FAILURES", default=3, cast=int
+)
+NOTIFICATIONS_BREVO_OPEN_SECONDS = config(
+    "NOTIFICATIONS_BREVO_OPEN_SECONDS", default=60, cast=int
+)
 
 # --- API ---
 API_PREFIX = "api/v1/notifications"
