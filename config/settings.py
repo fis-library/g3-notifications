@@ -58,6 +58,10 @@ JWT_PUBLIC_KEY = config("JWT_PUBLIC_KEY", default="").replace("\\n", "\n").strip
 JWT_JWKS_URL = config("JWT_JWKS_URL", default="")
 ALLOW_DUMMY_TOKEN = ENV in ("local", "ci")
 
+# --- Eventos con RabbitMQ (docs/infrastructure/broker.md) ---
+# Solo la usa el proceso `consume_events`; la API funciona sin ella.
+BROKER_URL = config("BROKER_URL", default="")
+
 # --- Correo con Brevo ---
 # Si falta alguna de las dos, no se envían correos y el micro funciona igual.
 NOTIFICATIONS_BREVO_API_KEY = config("NOTIFICATIONS_BREVO_API_KEY", default="")

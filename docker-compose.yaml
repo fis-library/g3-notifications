@@ -1,4 +1,4 @@
-# Compose para desarrollo local: el micro y su Mongo.
+# Compose para desarrollo local: el micro, su Mongo y su RabbitMQ.
 
 services:
   db:
@@ -25,6 +25,38 @@ services:
       - .env
     depends_on:
       db:
+        condition: service_healthy
+
+  broker:
+    image: rabbitmq:4-management
+    restart: unless-stopped
+    # Panel web en http://localhost:15672 (guest / guest), solo desde tu máquina.
+    ports:
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  # Escucha los eventos de otros micros. Es la misma imagen que app, con otro comando.
+  worker:
+    build: .
+    # Sin docker-entrypoint.sh: las migraciones las aplica solo app, y worker la espera.
+    entrypoint: ["python", "manage.py", "consume_events"]
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BROKER_URL: ${BROKER_URL:-amqp://guest:guest@broker:5672//}
+    # El healthcheck de la imagen es para la API, y aquí no hay.
+    healthcheck:
+      disable: true
+    depends_on:
+      app:
+        condition: service_healthy
+      broker:
         condition: service_healthy
 
 volumes:
