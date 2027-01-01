@@ -52,6 +52,21 @@ Si falta alguna, no se envían correos. Para comprobar las dos con un correo de 
 docker compose exec app python manage.py send_test_email tu-correo@ejemplo.com
 ```
 
+Dos protecciones cuidan las llamadas a Brevo. Están en `notifications/services/brevo_service.py`, y su estado, en
+MongoDB, para que lo compartan todos los procesos:
+
+- **Rate limit:** cuenta los correos de cada día (UTC). Al llegar al máximo, no se llama a Brevo hasta el día siguiente.
+- **Circuit breaker:** tras varios fallos seguidos (sin respuesta, `429` o `5xx`), se deja de llamar a Brevo un rato.
+  Después pasa una sola llamada de prueba: si va bien, todo vuelve a la normalidad; si falla, se espera otro rato.
+
+| Variable | Por defecto | Qué es |
+|---|---|---|
+| `NOTIFICATIONS_BREVO_DAILY_LIMIT` | 300 | Máximo de correos al día |
+| `NOTIFICATIONS_BREVO_MAX_FAILURES` | 3 | Fallos seguidos para dejar de llamar |
+| `NOTIFICATIONS_BREVO_OPEN_SECONDS` | 60 | Segundos sin llamar antes de probar otra vez |
+
+El correo que no sale queda como `failed`, con el motivo, y no se reintenta.
+
 Pendiente: Auth (G1) todavía no da el correo del usuario, así que los envíos quedan como `failed`. Cuando lo dé, solo
 hay que cambiar `notifications/clients/auth.py`.
 
@@ -66,7 +81,7 @@ Una petición pasa por estas capas, de fuera adentro:
 | `notifications/services/` | Reglas: preferencias, duplicados, marcar como leída |
 | `notifications/repositories/` | Consultas a MongoDB |
 | `notifications/clients/` | Llamadas a otros servicios: Brevo y Auth |
-| `notifications/models.py` | Qué se guarda: avisos, preferencias, eventos recibidos y envíos de correo |
+| `notifications/models.py` | Qué se guarda: avisos, preferencias, eventos recibidos, envíos de correo y estado de Brevo |
 
 ## Tests
 

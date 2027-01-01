@@ -7,50 +7,11 @@ import pytest
 import requests
 from django.core.management import CommandError, call_command
 
-from notifications.clients import auth, brevo
+from notifications.clients import auth
 from notifications.models import EmailDelivery, Notification
-from tests.in_process.conftest import API
+from tests.in_process.conftest import ADDRESS, API, KEY, SENDER
 
-pytestmark = pytest.mark.django_db
-
-KEY = "clave-de-prueba"
-SENDER = "remitente@example.com"
-ADDRESS = "ana@example.com"
-
-
-class FakeBrevo:
-    """Sustituye a requests.post: apunta las llamadas y responde lo que se le diga."""
-
-    def __init__(self):
-        self.calls = []
-        self.status = 201
-        self.body = b'{"messageId": "<1@brevo>"}'
-        self.error = None
-
-    def post(self, url, **kwargs):
-        self.calls.append((url, kwargs))
-        if self.error:
-            raise self.error
-        response = requests.Response()
-        response.status_code = self.status
-        response._content = self.body
-        return response
-
-
-@pytest.fixture(autouse=True)
-def fake_brevo(monkeypatch, settings):
-    settings.NOTIFICATIONS_BREVO_API_KEY = KEY
-    settings.NOTIFICATIONS_EMAIL_FROM = SENDER
-    fake = FakeBrevo()
-    monkeypatch.setattr(brevo.requests, "post", fake.post)
-    monkeypatch.setattr(auth, "get_user_email", lambda user_id: ADDRESS)
-    return fake
-
-
-@pytest.fixture
-def ana_with_email(ana):
-    ana.put(f"{API}/preferences", {"email": True}, format="json")
-    return ana
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("fake_brevo")]
 
 
 def test_email_is_sent(ana_with_email, payload, fake_brevo):

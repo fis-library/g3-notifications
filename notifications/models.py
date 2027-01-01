@@ -107,3 +107,30 @@ class EmailDelivery(models.Model):
 
     def __str__(self):
         return f"{self.notification_id}: {self.status}"
+
+
+class EmailQuota(models.Model):
+    """
+    Counts the emails sent to Brevo each day (UTC).
+    """
+
+    day = models.DateField(unique=True)
+    used = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return f"{self.day}: {self.used}"
+
+
+class Circuit(models.Model):
+    """
+    State of the circuit breaker of an external service.
+    """
+
+    name = models.CharField(max_length=50, unique=True)
+    # Fallos seguidos.
+    failures = models.PositiveIntegerField(default=0)
+    # Vacío: circuito cerrado. Con fecha: abierto, y desde entonces se puede probar otra vez.
+    retry_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.name}: {'open' if self.retry_at else 'closed'}"
