@@ -1,5 +1,6 @@
 """Reglas de las notificaciones."""
 
+import logging
 from uuid import uuid4
 
 from django.db import IntegrityError
@@ -7,7 +8,10 @@ from django.utils import timezone
 
 from notifications.errors import DuplicateEvent, NotificationNotFound
 from notifications.repositories.notification_repository import NotificationRepository
+from notifications.services.email_service import EmailService
 from notifications.services.preference_service import PreferenceService
+
+logger = logging.getLogger(__name__)
 
 
 class NotificationService:
@@ -28,9 +32,17 @@ class NotificationService:
         if not PreferenceService.accepts_in_app(data["user_id"], data["type"]):
             return None
         try:
-            return NotificationRepository.create({"event_id": str(uuid4()), **data})
+            notification = NotificationRepository.create(
+                {"event_id": str(uuid4()), **data}
+            )
         except IntegrityError as exc:
             raise DuplicateEvent from exc
+
+        try:
+            EmailService.send_notification(notification)
+        except Exception:  # El aviso ya está guardado: el correo nunca lo estropea.
+            logger.exception("Error al enviar el correo de %s", notification.id)
+        return notification
 
     @staticmethod
     def set_read(notification_id, user_id, read):
